@@ -4,6 +4,12 @@
 
 **허브 문서**: `E:\claude\rich_pj\CLAUDE.md` (사용자 프로필·전체 사이드 프로젝트 맥락)
 
+## 프로젝트 위치
+
+- **로컬**: `E:\claude\site-project`
+- **GitHub**: https://github.com/neoruri/site-project
+- **Vercel 배포**: https://site-project-eosin.vercel.app (main 브랜치 자동 배포)
+
 ## 콘셉트
 
 쇼핑몰·웹 실무자를 위한 무료 도구 사이트. 여러 도구를 한 도메인에 모아 AdSense로 수익화.
@@ -85,7 +91,7 @@ site-project/
 - ✅ Header · Footer · SEO · ToolCard 공통 컴포넌트
 - ✅ 프리셋 데이터 10개 정의 (스마트스토어·쿠팡·인스타·페북·카톡·네이버블로그)
 - ✅ HTML lang="ko" · robots.txt · 시맨틱 HTML 구조
-- ⏳ GitHub 리포지토리 · Vercel 배포 파이프라인 (다음 단계)
+- ✅ GitHub 리포지토리 연결 · Vercel 자동 배포 완성
 - ⏳ ImageResize 실제 기능 구현 (Canvas 처리 · zip 다운로드) (다음 단계)
 
 ## 개발 명령어
