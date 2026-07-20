@@ -20,6 +20,42 @@
    기획서: `E:\claude\rich_pj\docs\tool01_multi_image_converter.md`
 2. **상세페이지 자동 분할** (`/tools/detail-slice`) — 긴 상세페이지를 섹션 여백에서 자동 분할 + 수동 조정.
 
+## SEO 구조 (중요)
+
+이 사이트는 자바스크립트로 그리는 SPA다. 그대로 두면 두 가지가 깨진다.
+
+1. **딥링크 404** — `/tools/xxx` 로 직접 들어오면 서버에 그런 파일이 없다.
+   `vercel.json` 의 rewrite 로 모든 경로를 index.html 로 넘겨 해결한다. 이게 없으면
+   구글이 도구 페이지를 색인할 수 없고 공유 링크도 전부 깨진다.
+2. **공유 미리보기가 전부 같음** — 카카오톡·페이스북·네이버 크롤러는 스크립트를
+   실행하지 않아 index.html 의 메타 태그만 본다.
+   `scripts/prerender.js` 가 빌드 후 라우트별 HTML 을 만들어 메타·OG·JSON-LD 를
+   미리 넣어 둔다.
+
+### 메타데이터 단일 출처
+
+`src/data/pageMeta.js` 에 페이지별 title·description·keywords·schema 를 모아 둔다.
+화면(SEO 컴포넌트)과 빌드(prerender 스크립트)가 같은 파일을 읽으므로 값이 어긋나지 않는다.
+
+**새 페이지를 추가하면 여기에도 반드시 항목을 추가할 것.** 빠뜨리면 그 페이지만
+공유 미리보기가 엉뚱하게 나온다.
+
+### 구워 넣은 태그 정리
+
+prerender 가 넣은 태그에는 `data-prerendered="true"` 가 붙는다.
+`src/main.jsx` 가 앱 시작 시 이 태그들을 지우고, SEO 컴포넌트가 같은 내용을 다시 넣는다.
+(react-helmet-async v3 는 미리 있던 태그를 회수해 주지 않아 직접 지운다.)
+
+### 빌드 순서
+
+```
+prebuild  → scripts/generateSitemap.js  (public/sitemap.xml 생성)
+build     → vite build
+postbuild → scripts/prerender.js        (dist/ 에 라우트별 HTML 생성)
+```
+
+`sitemap.xml` 은 도구 목록에서 자동 생성하므로 git 에 넣지 않는다.
+
 ## 테스트
 
 ```bash
@@ -106,8 +142,12 @@ site-project/
 - ✅ 도구 1: 다채널 이미지 변환 (Canvas 처리 · Fill/Fit · zip 다운로드)
 - ✅ 도구 2: 상세페이지 자동 분할 (여백 자동 감지 + 수동 조정 + zip)
 - ✅ 알고리즘 단위 테스트 47개 (vitest)
-- ⏳ AdSense 준비 (개인정보처리방침·이용약관 페이지, OG 이미지, sitemap)
-- ⏳ 도메인 확정 후 `src/config/site.js`의 name·url 교체
+- ✅ 도구 1 확장: 여러 장 일괄 변환, 프리셋별 크롭 모드, 여백 배경색, JPG/PNG
+- ✅ SEO 기반: SPA rewrite, 라우트별 프리렌더, 구조화 데이터, FAQ, 사이트맵, 브레드크럼
+- ⏳ OG 대표 이미지 (`public/og-default.png`) — 아직 없어서 공유 시 썸네일이 안 뜬다
+- ⏳ AdSense 준비 (개인정보처리방침·이용약관 페이지)
+- ⏳ 도메인 확정 후 `src/config/site.js` 의 name·url 교체
+      → url 은 정규 URL·OG·사이트맵·구조화 데이터에 모두 쓰이므로 반드시 함께 바꿀 것
 
 ## 개발 명령어
 
