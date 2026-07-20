@@ -1,46 +1,70 @@
 import { Helmet } from 'react-helmet-async'
 import { site } from '../config/site'
+import { pageMeta } from '../data/pageMeta'
 
 /**
- * SEO 메타 태그 관리 컴포넌트
- * 모든 페이지에서 사용. 페이지별 title/description을 props로 전달.
+ * 페이지별 메타 태그와 구조화 데이터.
+ *
+ * 기본값은 src/data/pageMeta.js 에서 path 로 찾아 쓴다.
+ * 같은 값을 빌드 시 scripts/prerender.js 가 HTML 에 미리 구워 넣으므로
+ * 여기 값과 그쪽 값이 어긋날 일이 없다.
  */
 function SEO({
+  path = '/',
   title,
   description,
+  keywords,
+  schema,
   image,
-  url,
   type = 'website',
   noIndex = false,
-  keywords,
 }) {
-  const fullTitle = title ? `${title}` : site.name
-  const fullDescription = description || site.description
-  const fullUrl = url || site.url
-  const fullImage = image || `${site.url}${site.ogImage}`
-  const fullKeywords = (keywords || site.keywords).join(', ')
+  const preset = pageMeta[path] || {}
+
+  const finalTitle = title || preset.title || site.name
+  const finalDescription = description || preset.description || site.description
+  const finalKeywords = (keywords || preset.keywords || site.keywords).join(', ')
+  const canonical = `${site.url}${path}`
+  const finalImage = image ? `${site.url}${image}` : `${site.url}${site.ogImage}`
+
+  const resolvedSchema = schema ?? preset.schema?.()
+  const schemas = resolvedSchema
+    ? Array.isArray(resolvedSchema)
+      ? resolvedSchema
+      : [resolvedSchema]
+    : []
 
   return (
     <Helmet>
       <html lang={site.language} />
-      <title>{fullTitle}</title>
-      <meta name="description" content={fullDescription} />
-      <meta name="keywords" content={fullKeywords} />
-      <link rel="canonical" href={fullUrl} />
-      {noIndex && <meta name="robots" content="noindex, nofollow" />}
+      <title>{finalTitle}</title>
+      <meta name="description" content={finalDescription} />
+      <meta name="keywords" content={finalKeywords} />
+      <link rel="canonical" href={canonical} />
+      {noIndex ? (
+        <meta name="robots" content="noindex, nofollow" />
+      ) : (
+        <meta name="robots" content="index, follow, max-image-preview:large" />
+      )}
 
       <meta property="og:type" content={type} />
-      <meta property="og:title" content={fullTitle} />
-      <meta property="og:description" content={fullDescription} />
-      <meta property="og:url" content={fullUrl} />
-      <meta property="og:image" content={fullImage} />
+      <meta property="og:title" content={finalTitle} />
+      <meta property="og:description" content={finalDescription} />
+      <meta property="og:url" content={canonical} />
+      <meta property="og:image" content={finalImage} />
       <meta property="og:locale" content={site.locale} />
       <meta property="og:site_name" content={site.name} />
 
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={fullTitle} />
-      <meta name="twitter:description" content={fullDescription} />
-      <meta name="twitter:image" content={fullImage} />
+      <meta name="twitter:title" content={finalTitle} />
+      <meta name="twitter:description" content={finalDescription} />
+      <meta name="twitter:image" content={finalImage} />
+
+      {schemas.map((s, i) => (
+        <script type="application/ld+json" key={i}>
+          {JSON.stringify(s)}
+        </script>
+      ))}
     </Helmet>
   )
 }

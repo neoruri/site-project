@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# 도메인 확정 후 sitemap 활성화
-# Sitemap: https://example.com/sitemap.xml
+Sitemap: https://site-project-eosin.vercel.app/sitemap.xml

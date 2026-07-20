@@ -29,3 +29,11 @@ export const OUTPUT_FORMAT_OPTIONS = [
   { value: 'image/jpeg', label: 'JPG', hint: '용량이 작다' },
   { value: 'image/png', label: 'PNG', hint: '글자가 선명하다' },
 ]
+
+// Fit 모드에서 생기는 여백을 채울 색. null = 투명 (PNG에서만)
+export const BACKGROUND_OPTIONS = [
+  { id: 'white', label: '흰색', value: '#ffffff' },
+  { id: 'black', label: '검정', value: '#000000' },
+  { id: 'gray', label: '연회색', value: '#f5f5f5' },
+  { id: 'transparent', label: '투명', value: null },
+]

@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import SEO from '../../../components/SEO'
+import Breadcrumb from '../../../components/Breadcrumb'
+import FaqSection from '../../../components/FaqSection'
 import ImageUploader from '../../../components/ImageUploader'
 import SliceSettings from './SliceSettings'
 import SliceEditor from './SliceEditor'
@@ -18,6 +20,10 @@ import {
 } from '../../../lib/sliceAlgorithm'
 import { createZipFromResults, downloadBlob } from '../../../lib/zipDownload'
 import { SLICE_MAX_FILE_SIZE_MB } from '../../../lib/constants'
+import { detailSliceFaq } from '../../../data/faq'
+import { tools } from '../../../config/site'
+
+const toolMeta = tools.find((t) => t.id === 'detail-slice')
 
 const INITIAL_SETTINGS = {
   sensitivity: 'normal',
@@ -197,20 +203,11 @@ function DetailSlicePage() {
 
   return (
     <>
-      <SEO
-        title="상세페이지 자동 분할 — 스마트스토어 규격에 맞게 이미지 자르기"
-        description="긴 상세페이지 이미지를 섹션 여백에서 자동으로 잘라줍니다. 디자인이 중간에 잘리지 않도록 자를 위치를 직접 조정할 수 있습니다. 무료·회원가입 없음·이미지 외부 전송 없음."
-        keywords={[
-          '상세페이지 분할',
-          '상세페이지 자르기',
-          '스마트스토어 상세페이지',
-          '이미지 분할',
-          '긴 이미지 자르기',
-          '상세페이지 용량',
-        ]}
-      />
+      <SEO path={toolMeta.path} />
 
       <article className="max-w-6xl mx-auto px-4 py-8 md:py-12">
+        <Breadcrumb items={[{ label: toolMeta.title, path: toolMeta.path }]} />
+
         <header className="mb-8">
           <h1 className="text-2xl md:text-4xl font-bold mb-2">
             상세페이지 자동 분할
@@ -357,6 +354,8 @@ function DetailSlicePage() {
             </ol>
           </section>
         )}
+
+        <FaqSection items={detailSliceFaq} />
       </article>
     </>
   )

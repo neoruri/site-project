@@ -1,9 +1,4 @@
-import {
-  IMAGE_QUALITY,
-  OUTPUT_FORMAT,
-  OUTPUT_EXTENSION,
-  DEFAULT_BG_COLOR,
-} from './constants'
+import { IMAGE_QUALITY, OUTPUT_FORMAT } from './constants'
 
 /**
  * File을 HTMLImageElement로 로드
@@ -12,9 +7,13 @@ import {
  */
 export function loadImage(file) {
   return new Promise((resolve, reject) => {
-    const img = new Image()
     const url = URL.createObjectURL(file)
-    img.onload = () => resolve(img)
+    const img = new Image()
+    img.onload = () => {
+      // 디코딩이 끝나면 주소는 더 필요 없다. 안 풀면 파일이 메모리에 남는다.
+      URL.revokeObjectURL(url)
+      resolve(img)
+    }
     img.onerror = () => {
       URL.revokeObjectURL(url)
       reject(new Error('이미지를 불러올 수 없습니다.'))
@@ -24,20 +23,17 @@ export function loadImage(file) {
 }
 
 /**
- * 이미지를 지정된 사이즈로 리사이즈 후 Canvas 반환
- * @param {HTMLImageElement} img
- * @param {number} targetWidth
- * @param {number} targetHeight
- * @param {'fill'|'fit'} mode
- * @param {string} bgColor
- * @returns {HTMLCanvasElement}
+ * 이미지를 지정된 사이즈로 그린 캔버스를 반환한다.
+ *
+ * @param {'fill'|'fit'} mode fill = 중앙을 잘라 꽉 채움, fit = 비율 유지 후 여백
+ * @param {string|null} background null이면 투명 (PNG에서만 의미가 있다)
  */
 export function resizeImage(
   img,
   targetWidth,
   targetHeight,
   mode = 'fill',
-  bgColor = DEFAULT_BG_COLOR
+  background = '#ffffff'
 ) {
   const canvas = document.createElement('canvas')
   canvas.width = targetWidth
@@ -47,62 +43,83 @@ export function resizeImage(
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
 
-  if (mode === 'fit') {
-    ctx.fillStyle = bgColor
+  if (background) {
+    ctx.fillStyle = background
     ctx.fillRect(0, 0, targetWidth, targetHeight)
-
-    const scale = Math.min(targetWidth / img.width, targetHeight / img.height)
-    const scaledW = img.width * scale
-    const scaledH = img.height * scale
-    const dx = (targetWidth - scaledW) / 2
-    const dy = (targetHeight - scaledH) / 2
-
-    ctx.drawImage(img, 0, 0, img.width, img.height, dx, dy, scaledW, scaledH)
-  } else {
-    const scale = Math.max(targetWidth / img.width, targetHeight / img.height)
-    const scaledW = img.width * scale
-    const scaledH = img.height * scale
-    const dx = (targetWidth - scaledW) / 2
-    const dy = (targetHeight - scaledH) / 2
-
-    ctx.drawImage(img, 0, 0, img.width, img.height, dx, dy, scaledW, scaledH)
   }
+
+  // fit은 이미지가 다 들어가게(작은 배율), fill은 빈틈이 없게(큰 배율) 맞춘다
+  const scale =
+    mode === 'fit'
+      ? Math.min(targetWidth / img.width, targetHeight / img.height)
+      : Math.max(targetWidth / img.width, targetHeight / img.height)
+
+  const scaledW = img.width * scale
+  const scaledH = img.height * scale
+
+  ctx.drawImage(
+    img,
+    0,
+    0,
+    img.width,
+    img.height,
+    (targetWidth - scaledW) / 2,
+    (targetHeight - scaledH) / 2,
+    scaledW,
+    scaledH
+  )
 
   return canvas
 }
 
-/**
- * Canvas를 Blob으로 변환
- */
 export function canvasToBlob(canvas, format = OUTPUT_FORMAT, quality = IMAGE_QUALITY) {
-  return new Promise((resolve) => {
-    canvas.toBlob(resolve, format, quality)
-  })
+  return new Promise((resolve) => canvas.toBlob(resolve, format, quality))
+}
+
+export function extensionFor(format) {
+  return format === 'image/png' ? 'png' : 'jpg'
 }
 
 /**
- * 특정 프리셋에 대한 이미지 처리
- *
- * 미리보기 주소는 toDataURL로 따로 뽑지 않고 Blob을 재활용한다.
- * 따로 뽑으면 같은 이미지를 두 번 인코딩하게 돼 처리 시간이 두 배가 된다.
- * 대신 다 쓴 뒤에는 revokeObjectURL로 해제해야 한다.
- *
- * @returns {Promise<{blob: Blob, previewUrl: string, filename: string}>}
+ * 파일명 규칙: {원본이름}_{presetId}_{width}x{height}.{확장자}
  */
-export async function processImageForPreset(img, preset, mode, originalName) {
-  const canvas = resizeImage(img, preset.width, preset.height, mode)
-  const blob = await canvasToBlob(canvas)
-  const filename = generateFilename(originalName, preset)
-  return { blob, previewUrl: URL.createObjectURL(blob), filename }
-}
-
-/**
- * 파일명 규칙: {원본이름}_{presetId}_{width}x{height}.jpg
- */
-export function generateFilename(originalName, preset) {
+export function generateFilename(originalName, preset, format = OUTPUT_FORMAT) {
   const base = (originalName || 'image').replace(/\.[^/.]+$/, '')
-  const safeBase = base.replace(/[^a-zA-Z0-9가-힣_-]/g, '_').slice(0, 40)
-  return `${safeBase}_${preset.id}_${preset.width}x${preset.height}.${OUTPUT_EXTENSION}`
+  const safeBase = base.replace(/[^a-zA-Z0-9가-힣_-]/g, '_').slice(0, 40) || 'image'
+  return `${safeBase}_${preset.id}_${preset.width}x${preset.height}.${extensionFor(format)}`
+}
+
+/**
+ * 프리셋 하나를 렌더링해 Blob과 파일명을 만든다.
+ *
+ * 미리보기 주소(objectURL)는 여기서 만들지 않는다. 내려받기용으로 대량 처리할 때는
+ * 미리보기가 필요 없는데, 여기서 만들면 해제할 곳이 없어 그대로 샌다.
+ * 미리보기가 필요한 쪽에서 Blob으로 직접 만들어 쓰고 직접 해제한다.
+ *
+ * @returns {Promise<{blob: Blob, filename: string}>}
+ */
+export async function renderPreset(img, preset, options = {}) {
+  const {
+    mode = 'fill',
+    background = '#ffffff',
+    format = OUTPUT_FORMAT,
+    quality = IMAGE_QUALITY,
+    originalName,
+  } = options
+
+  // JPG는 투명을 지원하지 않는다. 투명으로 두면 검게 나오므로 흰색을 깐다.
+  const effectiveBg = format === 'image/png' ? background : background || '#ffffff'
+
+  const canvas = resizeImage(
+    img,
+    preset.width,
+    preset.height,
+    mode,
+    effectiveBg
+  )
+  const blob = await canvasToBlob(canvas, format, quality)
+
+  return { blob, filename: generateFilename(originalName, preset, format) }
 }
 
 /**
@@ -110,9 +127,5 @@ export function generateFilename(originalName, preset) {
  */
 export async function getImageInfo(file) {
   const img = await loadImage(file)
-  return {
-    width: img.width,
-    height: img.height,
-    element: img,
-  }
+  return { width: img.width, height: img.height, element: img }
 }

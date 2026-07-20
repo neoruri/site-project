@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/generateSitemap.js",
     "build": "vite build",
+    "postbuild": "node scripts/prerender.js",
+    "sitemap": "node scripts/generateSitemap.js",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",

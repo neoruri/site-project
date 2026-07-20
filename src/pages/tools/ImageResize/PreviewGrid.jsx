@@ -1,7 +1,7 @@
 import PreviewCard from './PreviewCard'
 import { imageSizePresets } from '../../../data/presets/imageSizes'
 
-function PreviewGrid({ results }) {
+function PreviewGrid({ results, globalMode, modeOverrides }) {
   const entries = Object.entries(results)
   if (entries.length === 0) return null
 
@@ -17,7 +17,12 @@ function PreviewGrid({ results }) {
           const preset = presetMap[presetId]
           if (!preset) return null
           return (
-            <PreviewCard key={presetId} result={result} preset={preset} />
+            <PreviewCard
+              key={presetId}
+              result={result}
+              preset={preset}
+              mode={modeOverrides[presetId] || globalMode}
+            />
           )
         })}
       </div>

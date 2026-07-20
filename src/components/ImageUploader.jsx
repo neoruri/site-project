@@ -7,45 +7,70 @@ import {
 
 /**
  * 이미지 업로드 (드래그앤드롭 + 파일 선택).
- * 여러 도구에서 함께 쓴다.
  *
- * currentImage 형태: { file, previewUrl, width, height }
+ * 세 가지 모습으로 쓰인다.
+ *  - currentImage 를 주면: 올린 이미지 요약 카드 (한 장짜리 도구용)
+ *  - compact 를 주면: "이미지 추가" 줄 (이미 여러 장 올린 상태)
+ *  - 둘 다 없으면: 커다란 드롭 영역
  */
 function ImageUploader({
   onUpload,
   currentImage,
+  multiple = false,
+  compact = false,
   maxSizeMB = MAX_FILE_SIZE_MB,
   hint,
 }) {
   const [isDragOver, setIsDragOver] = useState(false)
   const [error, setError] = useState('')
 
-  const handleFile = useCallback(
-    (file) => {
+  const handleFiles = useCallback(
+    (fileList) => {
       setError('')
-      if (!file) return
+      const files = Array.from(fileList || [])
+      if (files.length === 0) return
 
-      if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
+      const accepted = []
+      const rejected = []
+
+      for (const file of files) {
+        if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
+          rejected.push(`${file.name} (형식)`)
+        } else if (file.size > maxSizeMB * 1024 * 1024) {
+          rejected.push(`${file.name} (용량)`)
+        } else {
+          accepted.push(file)
+        }
+      }
+
+      if (rejected.length > 0) {
         setError(
-          `지원하지 않는 파일 형식입니다. ${ACCEPTED_EXTENSIONS_LABEL}만 가능합니다.`
+          `건너뛴 파일 ${rejected.length}개: ${rejected.slice(0, 3).join(', ')}` +
+            (rejected.length > 3 ? ' 외' : '')
         )
-        return
       }
 
-      if (file.size > maxSizeMB * 1024 * 1024) {
-        setError(`파일이 너무 큽니다. ${maxSizeMB}MB 이하만 가능합니다.`)
-        return
+      if (accepted.length > 0) {
+        onUpload(multiple ? accepted : accepted[0])
       }
-
-      onUpload(file)
     },
-    [onUpload, maxSizeMB]
+    [onUpload, maxSizeMB, multiple]
   )
 
   const handleFileInput = (e) => {
-    handleFile(e.target.files[0])
+    handleFiles(e.target.files)
     e.target.value = ''
   }
+
+  const fileInput = (
+    <input
+      type="file"
+      accept={ACCEPTED_FILE_TYPES.join(',')}
+      multiple={multiple}
+      onChange={handleFileInput}
+      className="hidden"
+    />
+  )
 
   if (currentImage) {
     return (
@@ -68,17 +93,47 @@ function ImageUploader({
             </div>
             <label className="btn-secondary cursor-pointer shrink-0 text-sm">
               변경
-              <input
-                type="file"
-                accept={ACCEPTED_FILE_TYPES.join(',')}
-                onChange={handleFileInput}
-                className="hidden"
-              />
+              {fileInput}
             </label>
           </div>
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
         </div>
       </section>
+    )
+  }
+
+  if (compact) {
+    return (
+      <div className="mb-6">
+        <label
+          className={`
+            flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-dashed cursor-pointer transition-colors text-sm
+            ${
+              isDragOver
+                ? 'border-brand bg-blue-50 text-brand'
+                : 'border-gray-300 bg-white text-gray-600 hover:border-brand hover:text-brand'
+            }
+          `}
+          onDragOver={(e) => {
+            e.preventDefault()
+            setIsDragOver(true)
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault()
+            setIsDragOver(false)
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            setIsDragOver(false)
+            handleFiles(e.dataTransfer.files)
+          }}
+        >
+          {fileInput}
+          <span aria-hidden="true">＋</span>
+          이미지 더 추가하기
+        </label>
+        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      </div>
     )
   }
 
@@ -104,15 +159,10 @@ function ImageUploader({
         onDrop={(e) => {
           e.preventDefault()
           setIsDragOver(false)
-          handleFile(e.dataTransfer.files[0])
+          handleFiles(e.dataTransfer.files)
         }}
       >
-        <input
-          type="file"
-          accept={ACCEPTED_FILE_TYPES.join(',')}
-          onChange={handleFileInput}
-          className="hidden"
-        />
+        {fileInput}
         <svg
           className="mx-auto h-12 w-12 text-gray-400 mb-3"
           fill="none"
@@ -130,6 +180,11 @@ function ImageUploader({
         <p className="text-gray-700 font-medium">
           이미지를 여기에 드래그하거나{' '}
           <span className="text-brand underline">클릭해서 선택</span>
+          {multiple && (
+            <span className="block text-sm font-normal text-gray-500 mt-1">
+              여러 장을 한 번에 올릴 수 있습니다
+            </span>
+          )}
         </p>
         <p className="text-xs text-gray-500 mt-2">
           {hint || `${ACCEPTED_EXTENSIONS_LABEL} · 최대 ${maxSizeMB}MB`}

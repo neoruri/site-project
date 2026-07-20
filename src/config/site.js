@@ -1,11 +1,14 @@
 // 사이트 전역 설정
-// 도메인 확정 후 name·url을 실제 값으로 변경
+// 도메인 확정 후 name·url을 실제 값으로 변경할 것.
+// url은 정규 URL·OG 태그·사이트맵·구조화 데이터에 모두 쓰이므로
+// 실제 서비스 주소와 다르면 검색 노출이 어긋난다.
 
 export const site = {
   name: 'Site Project',
   shortName: 'SP',
-  description: '쇼핑몰·웹 실무자를 위한 무료 도구함. 회원가입 없이 즉시 사용.',
-  url: 'https://example.com',
+  description:
+    '쇼핑몰·웹 실무자를 위한 무료 도구함. 상품 이미지 변환, 상세페이지 분할을 회원가입 없이 브라우저에서 바로 처리합니다.',
+  url: 'https://site-project-eosin.vercel.app',
   locale: 'ko_KR',
   language: 'ko',
   author: 'neoruri',
