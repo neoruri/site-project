@@ -14,11 +14,22 @@
 
 쇼핑몰·웹 실무자를 위한 무료 도구 사이트. 여러 도구를 한 도메인에 모아 AdSense로 수익화.
 
-## 첫 도구 (MVP)
+## 도구 목록
 
-**다채널 상품 이미지 원스톱 변환** — 상품 사진 1장을 스마트스토어·쿠팡·인스타·카톡 등 10개 채널 사이즈로 zip 다운로드.
+1. **다채널 상품 이미지 변환** (`/tools/image-resize`) — 상품 사진 1장을 스마트스토어·쿠팡·인스타·카톡 등 10개 채널 사이즈로 zip 다운로드.
+   기획서: `E:\claude\rich_pj\docs\tool01_multi_image_converter.md`
+2. **상세페이지 자동 분할** (`/tools/detail-slice`) — 긴 상세페이지를 섹션 여백에서 자동 분할 + 수동 조정.
 
-관련 기획서: `E:\claude\rich_pj\docs\tool01_multi_image_converter.md`
+## 테스트
+
+```bash
+npm test        # vitest 1회 실행
+npm run test:watch
+```
+
+핵심 알고리즘은 캔버스/DOM에 의존하지 않는 순수 함수(`src/lib/sliceAlgorithm.js`)로 분리해
+단위 테스트한다. 캔버스를 만지는 코드는 얇은 래퍼(`imageSlicer.js`)로 두고 테스트하지 않는다.
+새 알고리즘을 추가할 때도 이 구조를 유지할 것.
 
 ## 기술 스택
 
@@ -92,7 +103,11 @@ site-project/
 - ✅ 프리셋 데이터 10개 정의 (스마트스토어·쿠팡·인스타·페북·카톡·네이버블로그)
 - ✅ HTML lang="ko" · robots.txt · 시맨틱 HTML 구조
 - ✅ GitHub 리포지토리 연결 · Vercel 자동 배포 완성
-- ⏳ ImageResize 실제 기능 구현 (Canvas 처리 · zip 다운로드) (다음 단계)
+- ✅ 도구 1: 다채널 이미지 변환 (Canvas 처리 · Fill/Fit · zip 다운로드)
+- ✅ 도구 2: 상세페이지 자동 분할 (여백 자동 감지 + 수동 조정 + zip)
+- ✅ 알고리즘 단위 테스트 47개 (vitest)
+- ⏳ AdSense 준비 (개인정보처리방침·이용약관 페이지, OG 이미지, sitemap)
+- ⏳ 도메인 확정 후 `src/config/site.js`의 name·url 교체
 
 ## 개발 명령어
 
