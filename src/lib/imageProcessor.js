@@ -82,14 +82,18 @@ export function canvasToBlob(canvas, format = OUTPUT_FORMAT, quality = IMAGE_QUA
 
 /**
  * 특정 프리셋에 대한 이미지 처리
- * @returns {Promise<{blob: Blob, dataUrl: string, filename: string}>}
+ *
+ * 미리보기 주소는 toDataURL로 따로 뽑지 않고 Blob을 재활용한다.
+ * 따로 뽑으면 같은 이미지를 두 번 인코딩하게 돼 처리 시간이 두 배가 된다.
+ * 대신 다 쓴 뒤에는 revokeObjectURL로 해제해야 한다.
+ *
+ * @returns {Promise<{blob: Blob, previewUrl: string, filename: string}>}
  */
 export async function processImageForPreset(img, preset, mode, originalName) {
   const canvas = resizeImage(img, preset.width, preset.height, mode)
   const blob = await canvasToBlob(canvas)
-  const dataUrl = canvas.toDataURL(OUTPUT_FORMAT, IMAGE_QUALITY)
   const filename = generateFilename(originalName, preset)
-  return { blob, dataUrl, filename }
+  return { blob, previewUrl: URL.createObjectURL(blob), filename }
 }
 
 /**

@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import SEO from '../../../components/SEO'
-import Uploader from './Uploader'
+import ImageUploader from '../../../components/ImageUploader'
 import ModeSelector from './ModeSelector'
 import PresetList from './PresetList'
 import PreviewGrid from './PreviewGrid'
@@ -19,16 +19,37 @@ function ImageResizePage() {
   const [mode, setMode] = useState('fill')
   const [results, setResults] = useState({})
   const [isProcessing, setIsProcessing] = useState(false)
+  const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
+
+  // 미리보기용 objectURL은 직접 해제해야 메모리가 샌다
+  const resultsRef = useRef(results)
+  const previewUrlRef = useRef(null)
+
+  useEffect(() => {
+    resultsRef.current = results
+  }, [results])
+
+  useEffect(() => {
+    return () => {
+      Object.values(resultsRef.current).forEach((r) =>
+        URL.revokeObjectURL(r.previewUrl)
+      )
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    }
+  }, [])
 
   const handleUpload = useCallback(async (file) => {
     setError('')
-    setResults({})
     try {
       const info = await getImageInfo(file)
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+      const previewUrl = URL.createObjectURL(file)
+      previewUrlRef.current = previewUrl
+
       setCurrentImage({
         file,
-        dataUrl: URL.createObjectURL(file),
+        previewUrl,
         width: info.width,
         height: info.height,
         element: info.element,
@@ -40,27 +61,42 @@ function ImageResizePage() {
 
   useEffect(() => {
     if (!currentImage || selectedIds.size === 0) {
-      setResults({})
+      setResults((prev) => {
+        Object.values(prev).forEach((r) => URL.revokeObjectURL(r.previewUrl))
+        return {}
+      })
       return
     }
 
     let cancelled = false
+    const newResults = {}
+
     const run = async () => {
       setIsProcessing(true)
+      setProgress(0)
       setError('')
-      const newResults = {}
+
       try {
         const selected = imageSizePresets.filter((p) => selectedIds.has(p.id))
-        for (const preset of selected) {
+        for (let i = 0; i < selected.length; i++) {
           if (cancelled) return
-          newResults[preset.id] = await processImageForPreset(
+          newResults[selected[i].id] = await processImageForPreset(
             currentImage.element,
-            preset,
+            selected[i],
             mode,
             currentImage.file.name
           )
+          if (!cancelled) setProgress((i + 1) / selected.length)
         }
-        if (!cancelled) setResults(newResults)
+
+        if (!cancelled) {
+          setResults((prev) => {
+            Object.values(prev).forEach((r) =>
+              URL.revokeObjectURL(r.previewUrl)
+            )
+            return newResults
+          })
+        }
       } catch (err) {
         if (!cancelled) setError(err.message || '변환 중 오류가 발생했습니다.')
       } finally {
@@ -69,8 +105,11 @@ function ImageResizePage() {
     }
 
     run()
+
     return () => {
       cancelled = true
+      // 도중에 취소되면 이미 만들어진 것들도 버려지므로 함께 해제한다
+      Object.values(newResults).forEach((r) => URL.revokeObjectURL(r.previewUrl))
     }
   }, [currentImage, mode, selectedIds])
 
@@ -117,7 +156,7 @@ function ImageResizePage() {
           </p>
         </header>
 
-        <Uploader onUpload={handleUpload} currentImage={currentImage} />
+        <ImageUploader onUpload={handleUpload} currentImage={currentImage} />
 
         {currentImage && (
           <>
@@ -141,7 +180,7 @@ function ImageResizePage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  변환 중...
+                  변환 중... {Math.round(progress * 100)}%
                 </div>
               </div>
             ) : resultCount > 0 ? (

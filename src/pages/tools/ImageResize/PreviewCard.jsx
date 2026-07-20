@@ -9,7 +9,7 @@ function PreviewCard({ result, preset }) {
     <article className="bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col">
       <div className="bg-gray-100 aspect-square flex items-center justify-center overflow-hidden">
         <img
-          src={result.dataUrl}
+          src={result.previewUrl}
           alt={`${preset.channel} ${preset.label}`}
           className="max-w-full max-h-full object-contain"
           loading="lazy"

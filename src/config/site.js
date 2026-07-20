@@ -41,6 +41,23 @@ export const tools = [
     status: 'active',
     category: 'image',
   },
+  {
+    id: 'detail-slice',
+    slug: 'detail-slice',
+    title: '상세페이지 자동 분할',
+    shortTitle: '상세페이지 분할',
+    description:
+      '긴 상세페이지 이미지를 섹션 여백에서 자동으로 잘라줍니다. 자를 위치는 직접 조정할 수 있습니다',
+    keywords: [
+      '상세페이지 분할',
+      '상세페이지 자르기',
+      '스마트스토어 상세페이지',
+      '이미지 분할',
+    ],
+    path: '/tools/detail-slice',
+    status: 'active',
+    category: 'image',
+  },
 ]
 
 export const categories = {
